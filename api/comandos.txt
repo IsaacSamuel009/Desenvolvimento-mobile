@@ -1,0 +1,28 @@
+# Acessar pasta da API
+cd api
+
+# Criar ambiente virtual
+python -m venv venv
+
+# Ativar ambiente virtual (PowerShell)
+.\venv\Scripts\Activate.ps1
+
+# Ativar ambiente virtual (CMD)
+venv\Scripts\activate.bat
+
+# Atualizar o pip
+python.exe -m pip install --upgrade pip
+
+# Instalar dependências
+pip install fastapi uvicorn
+
+# Listar pacotes instalados
+pip list
+
+# Executar API
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+# Desativar ambiente virtual
+deactivate
+
+Dica: quando outra pessoa baixar seu projeto, ela poderá instalar todas as dependências de uma vez usando:pip install -r requirements.txt
