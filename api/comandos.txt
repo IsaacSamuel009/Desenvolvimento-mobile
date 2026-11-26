@@ -26,3 +26,43 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 deactivate
 
 Dica: quando outra pessoa baixar seu projeto, ela poderá instalar todas as dependências de uma vez usando:pip install -r requirements.txt
+
+# --- CONFIGURAÇÃO INICIAL (APENAS 1ª VEZ) ---
+
+# Configurar nome e e-mail (sem --global para PC de laboratório)
+git config user.name "Seu Nome"
+git config user.email "seuemail@exemplo.com"
+
+# Iniciar Git na pasta
+git init
+
+# Ignorar pasta venv (não subir para o GitHub)
+echo "venv/" > .gitignore
+
+# Conectar ao repositório do GitHub
+git branch -M main
+git remote add origin https://github.com/SEU-USUARIO/SEU-REPOSITORIO.git
+
+
+# --- DIA A DIA (SALVAR E ENVIAR ALTERAÇÕES) ---
+
+# Verificar status dos arquivos
+git status
+
+# Preparar todos os arquivos modificados
+git add .
+
+# Salvar commit com mensagem
+git commit -m "Descrição da alteração"
+
+# Enviar para o GitHub
+git push -u origin main
+
+# Baixar alterações do GitHub (se der conflito ao enviar)
+git pull origin main
+
+
+# --- SEGURANÇA (PC COMPARTILHADO / LABORATÓRIO) ---
+
+# Remover conta do GitHub salva no Windows (trocar de usuário ou sair)
+cmdkey /delete:git:https://github.com
