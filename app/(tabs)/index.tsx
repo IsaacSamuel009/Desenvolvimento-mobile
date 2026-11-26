@@ -1,4 +1,6 @@
+
 import {
+  ActivityIndicator,
   Image,
   ScrollView,
   StyleSheet,
@@ -6,13 +8,48 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useState } from "react";
+
+// CORES
 const GREEN = "#00843D";
 const DARK_GREEN = "#006B32";
 const LIGHT_GREEN = "#EAF7EF";
 
+// ENDEREÇO DA API
+const API_URL = "http://127.0.0.1:8000";
+
+// TELA PRINCIPAL
 export default function App() {
+  // Estados da aplicação
+  const [livros, setLivros] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState(null);
+
+  // Buscar livros na API
+  useEffect(() => {
+    async function buscarLivros() {
+      try {
+        const resposta = await fetch(`${API_URL}/livros`);
+
+        if (!resposta.ok) {
+          throw new Error("Não foi possível buscar os livros.");
+        }
+
+        const dados = await resposta.json();
+
+        setLivros(dados);
+      } catch (error) {
+        setErro(error.message);
+      } finally {
+        setCarregando(false);
+      }
+    }
+
+    buscarLivros();
+  }, []);
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.screen}>
@@ -21,11 +58,14 @@ export default function App() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
+          {/* CABEÇALHO */}
           <View style={styles.header}>
             <View>
               <Text style={styles.logo}>IFMA</Text>
               <Text style={styles.title}>Biblioteca IFMA</Text>
-              <Text style={styles.subtitle}>Seu conhecimento começa aqui</Text>
+              <Text style={styles.subtitle}>
+                Seu conhecimento começa aqui
+              </Text>
             </View>
 
             <View style={styles.notification}>
@@ -33,6 +73,7 @@ export default function App() {
             </View>
           </View>
 
+          {/* PESQUISA */}
           <View style={styles.searchBox}>
             <Text style={styles.searchIcon}>🔍</Text>
             <Text style={styles.searchText}>
@@ -40,15 +81,21 @@ export default function App() {
             </Text>
           </View>
 
+          {/* BANNER */}
           <View style={styles.banner}>
             <View style={styles.bannerTextArea}>
-              <Text style={styles.bannerTitle}>Explore nossa biblioteca</Text>
+              <Text style={styles.bannerTitle}>
+                Explore nossa biblioteca
+              </Text>
+
               <Text style={styles.bannerSubtitle}>
                 Milhares de títulos disponíveis para você!
               </Text>
 
               <TouchableOpacity style={styles.bannerButton}>
-                <Text style={styles.bannerButtonText}>Ver acervo</Text>
+                <Text style={styles.bannerButtonText}>
+                  Ver acervo
+                </Text>
               </TouchableOpacity>
             </View>
 
@@ -60,45 +107,55 @@ export default function App() {
             />
           </View>
 
+          {/* TÍTULO DA SEÇÃO */}
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Livros em destaque</Text>
-            <Text style={styles.seeAll}>Ver todos</Text>
+            <Text style={styles.sectionTitle}>
+              Livros em destaque
+            </Text>
+
+            <Text style={styles.seeAll}>
+              Ver todos
+            </Text>
           </View>
 
+          {/* CATEGORIAS */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             style={styles.categoryScroll}
           >
-            <Text style={[styles.category, styles.categoryActive]}>Todos</Text>
+            <Text style={[styles.category, styles.categoryActive]}>
+              Todos
+            </Text>
+
             <Text style={styles.category}>Tecnologia</Text>
             <Text style={styles.category}>Educação</Text>
             <Text style={styles.category}>Ciências</Text>
             <Text style={styles.category}>Gestão</Text>
           </ScrollView>
 
-          <BookCard
-            image="https://cdn-icons-png.flaticon.com/512/2721/2721264.png"
-            title="Lógica de Programação"
-            author="Edécio Fernando Iepsen"
-            rating="4.8"
-          />
+          {/* LIVROS VINDOS DA API */}
+          {carregando ? (
+            <ActivityIndicator size="large" color={GREEN} />
+          ) : erro ? (
+            <Text style={styles.errorText}>{erro}</Text>
+          ) : livros.length === 0 ? (
+            <Text style={styles.emptyText}>
+              Nenhum livro cadastrado.
+            </Text>
+          ) : (
+            livros.map((livro) => (
+              <BookCard
+                key={livro.id}
+                title={livro.titulo}
+                author={livro.autor}
+              />
+            ))
+          )}
 
-          <BookCard
-            image="https://cdn-icons-png.flaticon.com/512/4248/4248443.png"
-            title="Banco de Dados"
-            author="Elmasri / Navathe"
-            rating="4.6"
-          />
-
-          <BookCard
-            image="https://cdn-icons-png.flaticon.com/512/2920/2920349.png"
-            title="Engenharia de Software"
-            author="Ian Sommerville"
-            rating="4.7"
-          />
         </ScrollView>
 
+        {/* MENU INFERIOR */}
         <View style={styles.bottomNav}>
           <NavItem icon="🏠" label="Início" active />
           <NavItem icon="📖" label="Meus Livros" />
@@ -110,21 +167,13 @@ export default function App() {
   );
 }
 
-function BookCard({ image, title, author, rating }) {
+// COMPONENTE DE LIVRO
+function BookCard({ title, author }) {
   return (
     <View style={styles.bookCard}>
-      <Image source={{ uri: image }} style={styles.bookImage} />
-
       <View style={styles.bookInfo}>
         <Text style={styles.bookTitle}>{title}</Text>
         <Text style={styles.bookAuthor}>{author}</Text>
-
-        <View style={styles.bookDetails}>
-          <Text style={styles.star}>⭐</Text>
-          <Text style={styles.rating}>{rating}</Text>
-          <Text style={styles.dot}>●</Text>
-          <Text style={styles.available}>Disponível</Text>
-        </View>
       </View>
 
       <Text style={styles.arrow}>›</Text>
@@ -132,19 +181,32 @@ function BookCard({ image, title, author, rating }) {
   );
 }
 
+// COMPONENTE DE NAVEGAÇÃO
 function NavItem({ icon, label, active }) {
   return (
     <TouchableOpacity style={styles.navItem}>
-      <Text style={[styles.navIcon, active && styles.navIconActive]}>
+      <Text
+        style={[
+          styles.navIcon,
+          active && styles.navIconActive,
+        ]}
+      >
         {icon}
       </Text>
-      <Text style={[styles.navLabel, active && styles.navLabelActive]}>
+
+      <Text
+        style={[
+          styles.navLabel,
+          active && styles.navLabelActive,
+        ]}
+      >
         {label}
       </Text>
     </TouchableOpacity>
   );
 }
 
+// ESTILIZAÇÃO
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
@@ -325,15 +387,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 14,
     marginBottom: 16,
-    minHeight: 118,
-  },
-
-  bookImage: {
-    width: 82,
-    height: 82,
-    borderRadius: 12,
-    marginRight: 16,
-    resizeMode: "contain",
+    minHeight: 100,
   },
 
   bookInfo: {
@@ -352,40 +406,23 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
 
-  bookDetails: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 8,
-  },
-
-  star: {
-    fontSize: 18,
-    marginRight: 4,
-  },
-
-  rating: {
-    fontSize: 15,
-    color: GREEN,
-    fontWeight: "900",
-    marginRight: 16,
-  },
-
-  dot: {
-    color: GREEN,
-    fontSize: 18,
-    marginRight: 6,
-  },
-
-  available: {
-    fontSize: 15,
-    color: "#555555",
-  },
-
   arrow: {
     fontSize: 40,
     color: GREEN,
     fontWeight: "300",
     marginLeft: 8,
+  },
+
+  errorText: {
+    color: "red",
+    fontSize: 15,
+    marginVertical: 15,
+  },
+
+  emptyText: {
+    color: "#666666",
+    fontSize: 15,
+    marginVertical: 15,
   },
 
   bottomNav: {

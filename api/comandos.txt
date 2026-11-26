@@ -7,7 +7,7 @@ python -m venv venv
 # Ativar ambiente virtual (PowerShell)
 .\venv\Scripts\Activate.ps1
 
-# Ativar ambiente virtual (CMD)
+# Ativar ambiente virtual (CMD)vv
 venv\Scripts\activate.bat
 
 # Atualizar o pip
