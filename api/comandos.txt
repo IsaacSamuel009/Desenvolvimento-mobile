@@ -66,3 +66,4 @@ git pull origin main
 
 # Remover conta do GitHub salva no Windows (trocar de usuário ou sair)
 cmdkey /delete:git:https://github.com
+pip install supabase python-dotenv

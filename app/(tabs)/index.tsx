@@ -9,23 +9,43 @@ import {
   View,
 } from "react-native";
 
+<<<<<<< HEAD
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useEffect, useState } from "react";
 
+=======
+import { useEffect, useState } from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
+>>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
 // CORES
 const GREEN = "#00843D";
 const DARK_GREEN = "#006B32";
 const LIGHT_GREEN = "#EAF7EF";
 
+<<<<<<< HEAD
+=======
+interface Livro {
+  id: number | string;
+  titulo: string;
+  autor: string;
+}
+
+>>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
 // ENDEREÇO DA API
 const API_URL = "http://127.0.0.1:8000";
 
 // TELA PRINCIPAL
 export default function App() {
   // Estados da aplicação
+<<<<<<< HEAD
   const [livros, setLivros] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
+=======
+  const [livros, setLivros] = useState<Livro[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+>>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
 
   // Buscar livros na API
   useEffect(() => {
@@ -84,9 +104,13 @@ export default function App() {
           {/* BANNER */}
           <View style={styles.banner}>
             <View style={styles.bannerTextArea}>
+<<<<<<< HEAD
               <Text style={styles.bannerTitle}>
                 Explore nossa biblioteca
               </Text>
+=======
+              <Text style={styles.bannerTitle}>Explore nossa biblioteca</Text>
+>>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
 
               <Text style={styles.bannerSubtitle}>
                 Milhares de títulos disponíveis para você!
@@ -109,6 +133,7 @@ export default function App() {
 
           {/* TÍTULO DA SEÇÃO */}
           <View style={styles.sectionHeader}>
+<<<<<<< HEAD
             <Text style={styles.sectionTitle}>
               Livros em destaque
             </Text>
@@ -116,6 +141,11 @@ export default function App() {
             <Text style={styles.seeAll}>
               Ver todos
             </Text>
+=======
+            <Text style={styles.sectionTitle}>Livros em destaque</Text>
+
+            <Text style={styles.seeAll}>Ver todos</Text>
+>>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
           </View>
 
           {/* CATEGORIAS */}
@@ -124,9 +154,13 @@ export default function App() {
             showsHorizontalScrollIndicator={false}
             style={styles.categoryScroll}
           >
+<<<<<<< HEAD
             <Text style={[styles.category, styles.categoryActive]}>
               Todos
             </Text>
+=======
+            <Text style={[styles.category, styles.categoryActive]}>Todos</Text>
+>>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
 
             <Text style={styles.category}>Tecnologia</Text>
             <Text style={styles.category}>Educação</Text>
@@ -140,9 +174,13 @@ export default function App() {
           ) : erro ? (
             <Text style={styles.errorText}>{erro}</Text>
           ) : livros.length === 0 ? (
+<<<<<<< HEAD
             <Text style={styles.emptyText}>
               Nenhum livro cadastrado.
             </Text>
+=======
+            <Text style={styles.emptyText}>Nenhum livro cadastrado.</Text>
+>>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
           ) : (
             livros.map((livro) => (
               <BookCard
@@ -152,7 +190,10 @@ export default function App() {
               />
             ))
           )}
+<<<<<<< HEAD
 
+=======
+>>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
         </ScrollView>
 
         {/* MENU INFERIOR */}
@@ -182,7 +223,11 @@ function BookCard({ title, author }) {
 }
 
 // COMPONENTE DE NAVEGAÇÃO
+<<<<<<< HEAD
 function NavItem({ icon, label, active }) {
+=======
+function NavItem({ icon, label, active = false }) {
+>>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
   return (
     <TouchableOpacity style={styles.navItem}>
       <Text
@@ -194,12 +239,16 @@ function NavItem({ icon, label, active }) {
         {icon}
       </Text>
 
+<<<<<<< HEAD
       <Text
         style={[
           styles.navLabel,
           active && styles.navLabelActive,
         ]}
       >
+=======
+      <Text style={[styles.navLabel, active && styles.navLabelActive]}>
+>>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
         {label}
       </Text>
     </TouchableOpacity>
