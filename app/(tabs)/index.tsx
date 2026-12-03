@@ -1,74 +1,169 @@
-
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-
-<<<<<<< HEAD
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useEffect, useState } from "react";
 
-=======
-import { useEffect, useState } from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
->>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
 // CORES
 const GREEN = "#00843D";
 const DARK_GREEN = "#006B32";
-const LIGHT_GREEN = "#EAF7EF";
 
-<<<<<<< HEAD
-=======
 interface Livro {
-  id: number | string;
+  id: number;
   titulo: string;
   autor: string;
 }
 
->>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
-// ENDEREÇO DA API
+interface BookCardProps {
+  livro: Livro;
+  onPress: (livro: Livro) => void;
+}
+
+interface NavItemProps {
+  icon: string;
+  label: string;
+  active?: boolean;
+}
+
+// ENDEREÇO DA API (Troque pelo IPv4 do seu PC se testar no celular físico)
 const API_URL = "http://127.0.0.1:8000";
 
-// TELA PRINCIPAL
 export default function App() {
-  // Estados da aplicação
-<<<<<<< HEAD
-  const [livros, setLivros] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState(null);
-=======
+  // Estados da lista e requisição
   const [livros, setLivros] = useState<Livro[]>([]);
+  const [busca, setBusca] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
->>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
 
-  // Buscar livros na API
-  useEffect(() => {
-    async function buscarLivros() {
-      try {
-        const resposta = await fetch(`${API_URL}/livros`);
+  // Estados do Modal (Cadastrar, Consultar e Editar)
+  const [modalVisivel, setModalVisivel] = useState(false);
+  const [livroSelecionado, setLivroSelecionado] = useState<Livro | null>(null);
+  const [tituloInput, setTituloInput] = useState("");
+  const [autorInput, setAutorInput] = useState("");
+  const [salvando, setSalvando] = useState(false);
 
-        if (!resposta.ok) {
-          throw new Error("Não foi possível buscar os livros.");
-        }
-
-        const dados = await resposta.json();
-
-        setLivros(dados);
-      } catch (error) {
-        setErro(error.message);
-      } finally {
-        setCarregando(false);
+  // GET - Listar todos os livros
+  async function buscarLivros() {
+    setCarregando(true);
+    setErro(null);
+    try {
+      const resposta = await fetch(`${API_URL}/livros`);
+      if (!resposta.ok) {
+        throw new Error("Não foi possível buscar os livros.");
       }
+      const dados = await resposta.json();
+      setLivros(dados);
+    } catch (error: any) {
+      setErro(error?.message || "Erro ao conectar com a API.");
+    } finally {
+      setCarregando(false);
     }
+  }
 
+  useEffect(() => {
     buscarLivros();
   }, []);
+
+  // GET por ID - Consultar detalhes de um livro específico
+  async function abrirDetalhesLivro(livro: Livro) {
+    try {
+      const resposta = await fetch(`${API_URL}/livros/${livro.id}`);
+      if (!resposta.ok) {
+        throw new Error("Livro não encontrado na API.");
+      }
+      const dadosAtualizados: Livro = await resposta.json();
+      setLivroSelecionado(dadosAtualizados);
+      setTituloInput(dadosAtualizados.titulo);
+      setAutorInput(dadosAtualizados.autor);
+      setModalVisivel(true);
+    } catch (error: any) {
+      Alert.alert("Erro", error?.message || "Falha ao consultar o livro.");
+    }
+  }
+
+  // Abrir modal limpo para cadastro
+  function abrirModalCadastro() {
+    setLivroSelecionado(null);
+    setTituloInput("");
+    setAutorInput("");
+    setModalVisivel(true);
+  }
+
+  // POST (Cadastrar) ou PUT (Atualizar)
+  async function salvarLivro() {
+    if (!tituloInput.trim() || !autorInput.trim()) {
+      Alert.alert("Atenção", "Preencha o título e o autor do livro.");
+      return;
+    }
+
+    setSalvando(true);
+    try {
+      const ehEdicao = livroSelecionado !== null;
+      const url = ehEdicao
+        ? `${API_URL}/livros/${livroSelecionado.id}`
+        : `${API_URL}/livros`;
+      const metodo = ehEdicao ? "PUT" : "POST";
+
+      const resposta = await fetch(url, {
+        method: metodo,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titulo: tituloInput.trim(),
+          autor: autorInput.trim(),
+        }),
+      });
+
+      if (!resposta.ok) {
+        throw new Error("Erro ao salvar o livro na API.");
+      }
+
+      setModalVisivel(false);
+      await buscarLivros();
+    } catch (error: any) {
+      Alert.alert("Erro", error?.message || "Não foi possível salvar.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  // DELETE - Excluir livro
+  async function excluirLivro() {
+    if (!livroSelecionado) return;
+
+    setSalvando(true);
+    try {
+      const resposta = await fetch(`${API_URL}/livros/${livroSelecionado.id}`, {
+        method: "DELETE",
+      });
+
+      if (!resposta.ok) {
+        throw new Error("Não foi possível excluir o livro.");
+      }
+
+      setModalVisivel(false);
+      await buscarLivros();
+    } catch (error: any) {
+      Alert.alert("Erro", error?.message || "Falha ao excluir.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  // Filtro local da barra de pesquisa
+  const livrosFiltrados = livros.filter(
+    (item) =>
+      item.titulo.toLowerCase().includes(busca.toLowerCase()) ||
+      item.autor.toLowerCase().includes(busca.toLowerCase()),
+  );
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -83,43 +178,42 @@ export default function App() {
             <View>
               <Text style={styles.logo}>IFMA</Text>
               <Text style={styles.title}>Biblioteca IFMA</Text>
-              <Text style={styles.subtitle}>
-                Seu conhecimento começa aqui
-              </Text>
+              <Text style={styles.subtitle}>Seu conhecimento começa aqui</Text>
             </View>
 
-            <View style={styles.notification}>
-              <Text style={styles.notificationIcon}>🔔</Text>
-            </View>
+            <TouchableOpacity
+              style={styles.notification}
+              onPress={buscarLivros}
+            >
+              <Text style={styles.notificationIcon}>🔄</Text>
+            </TouchableOpacity>
           </View>
 
           {/* PESQUISA */}
           <View style={styles.searchBox}>
             <Text style={styles.searchIcon}>🔍</Text>
-            <Text style={styles.searchText}>
-              Pesquisar livros, autores, temas...
-            </Text>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Pesquisar livros, autores..."
+              placeholderTextColor="#888888"
+              value={busca}
+              onChangeText={setBusca}
+            />
           </View>
 
           {/* BANNER */}
           <View style={styles.banner}>
             <View style={styles.bannerTextArea}>
-<<<<<<< HEAD
-              <Text style={styles.bannerTitle}>
-                Explore nossa biblioteca
-              </Text>
-=======
               <Text style={styles.bannerTitle}>Explore nossa biblioteca</Text>
->>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
-
               <Text style={styles.bannerSubtitle}>
-                Milhares de títulos disponíveis para você!
+                Gerencie o acervo integrado à API!
               </Text>
 
-              <TouchableOpacity style={styles.bannerButton}>
-                <Text style={styles.bannerButtonText}>
-                  Ver acervo
-                </Text>
+              <TouchableOpacity
+                style={styles.bannerButton}
+                onPress={abrirModalCadastro}
+              >
+                <Text style={styles.bannerButtonText}>+ Novo livro</Text>
               </TouchableOpacity>
             </View>
 
@@ -133,19 +227,10 @@ export default function App() {
 
           {/* TÍTULO DA SEÇÃO */}
           <View style={styles.sectionHeader}>
-<<<<<<< HEAD
-            <Text style={styles.sectionTitle}>
-              Livros em destaque
-            </Text>
-
-            <Text style={styles.seeAll}>
-              Ver todos
-            </Text>
-=======
             <Text style={styles.sectionTitle}>Livros em destaque</Text>
-
-            <Text style={styles.seeAll}>Ver todos</Text>
->>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
+            <TouchableOpacity onPress={abrirModalCadastro}>
+              <Text style={styles.seeAll}>+ Cadastrar</Text>
+            </TouchableOpacity>
           </View>
 
           {/* CATEGORIAS */}
@@ -154,14 +239,7 @@ export default function App() {
             showsHorizontalScrollIndicator={false}
             style={styles.categoryScroll}
           >
-<<<<<<< HEAD
-            <Text style={[styles.category, styles.categoryActive]}>
-              Todos
-            </Text>
-=======
             <Text style={[styles.category, styles.categoryActive]}>Todos</Text>
->>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
-
             <Text style={styles.category}>Tecnologia</Text>
             <Text style={styles.category}>Educação</Text>
             <Text style={styles.category}>Ciências</Text>
@@ -172,29 +250,94 @@ export default function App() {
           {carregando ? (
             <ActivityIndicator size="large" color={GREEN} />
           ) : erro ? (
-            <Text style={styles.errorText}>{erro}</Text>
-          ) : livros.length === 0 ? (
-<<<<<<< HEAD
-            <Text style={styles.emptyText}>
-              Nenhum livro cadastrado.
-            </Text>
-=======
-            <Text style={styles.emptyText}>Nenhum livro cadastrado.</Text>
->>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
+            <View>
+              <Text style={styles.errorText}>{erro}</Text>
+              <TouchableOpacity
+                style={styles.retryButton}
+                onPress={buscarLivros}
+              >
+                <Text style={styles.retryButtonText}>Tentar novamente</Text>
+              </TouchableOpacity>
+            </View>
+          ) : livrosFiltrados.length === 0 ? (
+            <Text style={styles.emptyText}>Nenhum livro encontrado.</Text>
           ) : (
-            livros.map((livro) => (
+            livrosFiltrados.map((livro) => (
               <BookCard
                 key={livro.id}
-                title={livro.titulo}
-                author={livro.autor}
+                livro={livro}
+                onPress={abrirDetalhesLivro}
               />
             ))
           )}
-<<<<<<< HEAD
-
-=======
->>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
         </ScrollView>
+
+        {/* MODAL DE CADASTRO / CONSULTA / EDIÇÃO / EXCLUSÃO */}
+        <Modal
+          visible={modalVisivel}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setModalVisivel(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>
+                {livroSelecionado
+                  ? `Detalhes do Livro #${livroSelecionado.id}`
+                  : "Cadastrar Novo Livro"}
+              </Text>
+
+              <Text style={styles.inputLabel}>Título</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ex: Dom Casmurro"
+                value={tituloInput}
+                onChangeText={setTituloInput}
+              />
+
+              <Text style={styles.inputLabel}>Autor</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ex: Machado de Assis"
+                value={autorInput}
+                onChangeText={setAutorInput}
+              />
+
+              <TouchableOpacity
+                style={styles.saveButton}
+                onPress={salvarLivro}
+                disabled={salvando}
+              >
+                <Text style={styles.saveButtonText}>
+                  {salvando
+                    ? "Salvando..."
+                    : livroSelecionado
+                      ? "Atualizar Livro (PUT)"
+                      : "Salvar Livro (POST)"}
+                </Text>
+              </TouchableOpacity>
+
+              {livroSelecionado && (
+                <TouchableOpacity
+                  style={styles.deleteButton}
+                  onPress={excluirLivro}
+                  disabled={salvando}
+                >
+                  <Text style={styles.deleteButtonText}>
+                    Excluir Livro (DELETE)
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => setModalVisivel(false)}
+              >
+                <Text style={styles.cancelButtonText}>Fechar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
 
         {/* MENU INFERIOR */}
         <View style={styles.bottomNav}>
@@ -209,46 +352,27 @@ export default function App() {
 }
 
 // COMPONENTE DE LIVRO
-function BookCard({ title, author }) {
+function BookCard({ livro, onPress }: BookCardProps) {
   return (
-    <View style={styles.bookCard}>
+    <TouchableOpacity style={styles.bookCard} onPress={() => onPress(livro)}>
       <View style={styles.bookInfo}>
-        <Text style={styles.bookTitle}>{title}</Text>
-        <Text style={styles.bookAuthor}>{author}</Text>
+        <Text style={styles.bookTitle}>{livro.titulo}</Text>
+        <Text style={styles.bookAuthor}>{livro.autor}</Text>
       </View>
 
       <Text style={styles.arrow}>›</Text>
-    </View>
+    </TouchableOpacity>
   );
 }
 
 // COMPONENTE DE NAVEGAÇÃO
-<<<<<<< HEAD
-function NavItem({ icon, label, active }) {
-=======
-function NavItem({ icon, label, active = false }) {
->>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
+function NavItem({ icon, label, active = false }: NavItemProps) {
   return (
     <TouchableOpacity style={styles.navItem}>
-      <Text
-        style={[
-          styles.navIcon,
-          active && styles.navIconActive,
-        ]}
-      >
+      <Text style={[styles.navIcon, active && styles.navIconActive]}>
         {icon}
       </Text>
-
-<<<<<<< HEAD
-      <Text
-        style={[
-          styles.navLabel,
-          active && styles.navLabelActive,
-        ]}
-      >
-=======
       <Text style={[styles.navLabel, active && styles.navLabelActive]}>
->>>>>>> ebfdbb34 (feat: adiciona novos endpoints e atualiza estrutura do projeto)
         {label}
       </Text>
     </TouchableOpacity>
@@ -261,48 +385,40 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFFFFF",
   },
-
   screen: {
     flex: 1,
     backgroundColor: "#FFFFFF",
   },
-
   content: {
     flex: 1,
   },
-
   scrollContent: {
     paddingHorizontal: 22,
     paddingTop: 20,
     paddingBottom: 110,
   },
-
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 24,
   },
-
   logo: {
     fontSize: 22,
     fontWeight: "900",
     color: DARK_GREEN,
     marginBottom: 8,
   },
-
   title: {
     fontSize: 30,
     fontWeight: "900",
     color: GREEN,
   },
-
   subtitle: {
     fontSize: 15,
     color: "#666666",
     marginTop: 3,
   },
-
   notification: {
     width: 46,
     height: 46,
@@ -311,11 +427,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-
   notificationIcon: {
-    fontSize: 22,
+    fontSize: 20,
   },
-
   searchBox: {
     height: 58,
     borderWidth: 1.5,
@@ -326,17 +440,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     marginBottom: 26,
   },
-
   searchIcon: {
     fontSize: 22,
     marginRight: 10,
   },
-
-  searchText: {
+  searchInput: {
+    flex: 1,
     fontSize: 16,
-    color: "#888888",
+    color: "#111111",
   },
-
   banner: {
     backgroundColor: GREEN,
     borderRadius: 18,
@@ -347,18 +459,15 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 28,
   },
-
   bannerTextArea: {
     flex: 1,
   },
-
   bannerTitle: {
     color: "#FFFFFF",
     fontSize: 25,
     fontWeight: "900",
     width: 190,
   },
-
   bannerSubtitle: {
     color: "#FFFFFF",
     fontSize: 16,
@@ -366,7 +475,6 @@ const styles = StyleSheet.create({
     width: 190,
     lineHeight: 23,
   },
-
   bannerButton: {
     backgroundColor: "#FFFFFF",
     paddingVertical: 10,
@@ -375,42 +483,35 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     marginTop: 18,
   },
-
   bannerButtonText: {
     color: GREEN,
     fontSize: 15,
     fontWeight: "800",
   },
-
   bannerImage: {
-    width: 125,
-    height: 125,
+    width: 115,
+    height: 115,
     resizeMode: "contain",
   },
-
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 16,
   },
-
   sectionTitle: {
     fontSize: 24,
     fontWeight: "900",
     color: "#111111",
   },
-
   seeAll: {
     color: GREEN,
     fontSize: 16,
     fontWeight: "800",
   },
-
   categoryScroll: {
     marginBottom: 18,
   },
-
   category: {
     backgroundColor: "#EFEFEF",
     color: "#555555",
@@ -421,12 +522,10 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginRight: 10,
   },
-
   categoryActive: {
     backgroundColor: GREEN,
     color: "#FFFFFF",
   },
-
   bookCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -436,44 +535,114 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 14,
     marginBottom: 16,
-    minHeight: 100,
+    minHeight: 90,
   },
-
   bookInfo: {
     flex: 1,
   },
-
   bookTitle: {
     fontSize: 18,
     fontWeight: "900",
     color: "#111111",
   },
-
   bookAuthor: {
     fontSize: 14,
     color: "#666666",
     marginTop: 5,
   },
-
   arrow: {
     fontSize: 40,
     color: GREEN,
     fontWeight: "300",
     marginLeft: 8,
   },
-
   errorText: {
     color: "red",
     fontSize: 15,
-    marginVertical: 15,
+    marginVertical: 10,
   },
-
+  retryButton: {
+    backgroundColor: GREEN,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignSelf: "flex-start",
+  },
+  retryButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "700",
+  },
   emptyText: {
     color: "#666666",
     fontSize: 15,
     marginVertical: 15,
   },
-
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    padding: 22,
+  },
+  modalCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 22,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: DARK_GREEN,
+    marginBottom: 16,
+  },
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#333333",
+    marginBottom: 6,
+  },
+  input: {
+    borderWidth: 1.5,
+    borderColor: "#CCCCCC",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 16,
+    marginBottom: 14,
+  },
+  saveButton: {
+    backgroundColor: GREEN,
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: "center",
+    marginTop: 6,
+  },
+  saveButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  deleteButton: {
+    backgroundColor: "#D93025",
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: "center",
+    marginTop: 10,
+  },
+  deleteButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  cancelButton: {
+    paddingVertical: 12,
+    alignItems: "center",
+    marginTop: 8,
+  },
+  cancelButtonText: {
+    color: "#666666",
+    fontSize: 15,
+    fontWeight: "700",
+  },
   bottomNav: {
     position: "absolute",
     left: 0,
@@ -488,28 +657,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingBottom: 8,
   },
-
   navItem: {
     alignItems: "center",
     justifyContent: "center",
     width: 80,
   },
-
   navIcon: {
     fontSize: 28,
     color: "#666666",
   },
-
   navIconActive: {
     color: GREEN,
   },
-
   navLabel: {
     fontSize: 12,
     color: "#555555",
     marginTop: 4,
   },
-
   navLabelActive: {
     color: GREEN,
     fontWeight: "900",
